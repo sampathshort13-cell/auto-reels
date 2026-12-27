@@ -54,10 +54,20 @@ RULES: {lang_rule} {mood_rule}
 Return ONLY valid JSON:
 {{"title":"Short title","mood":"dark|emotional|motivational","reveal_badge":"THE TRUTH or ඇත්තම පණිවිඩය","scenes":[{{"type":"hook|body|reveal|cta","fx":"shake|push|zoom|impact","narration":"sentence","caption":"short bold text","highlight":"word from caption","search_query":"2-3 english keywords"}}]}}
 """
-    clients = [("dev", genai.Client(api_key=api_key)), ("vertex", genai.Client(vertexai=True, api_key=api_key))]
+    dev = genai.Client(api_key=api_key)
+    models = ["gemini-3.8-flash", "gemini-3.5-flash-lite"]
+    try:
+        for m in dev.models.list():
+            n = (getattr(m, "name", "") or "").replace("models/", "")
+            acts = getattr(m, "supported_actions", []) or []
+            if "gemini" in n and "flash" in n and ("generateContent" in acts or not acts) and n not in models:
+                models.append(n)
+    except Exception as e:
+        print(f"List models note: {e}")
+    clients = [("dev", dev)]
     last_err = None
     for mode, client in clients:
-        for model in ("gemini-2.5-flash", "gemini-2.0-flash"):
+        for model in models:
             try:
                 print(f"Calling Gemini ({mode}/{model})...")
                 resp = client.models.generate_content(
