@@ -4,7 +4,6 @@ const path = require('path');
 const { spawn } = require('child_process');
 const { chromium } = require('playwright');
 
-const WIDTH = 1080, HEIGHT = 1920;
 const MIME = {
   '.html': 'text/html; charset=utf-8', '.json': 'application/json; charset=utf-8',
   '.js': 'application/javascript', '.css': 'text/css', '.png': 'image/png',
@@ -28,13 +27,19 @@ function startServer(rootDir) {
 (async () => {
   const isV2 = fs.existsSync(path.join(__dirname, 'storyboard.json')) && fs.existsSync(path.join(__dirname, 'bg_video.mp4'));
   const target = isV2 ? 'template.html' : 'video.html';
-  console.log(`Mode: ${isV2 ? 'AUTO REEL V2' : 'MANUAL V1'} | Page: ${target}`);
+  const vw = isV2 ? 540 : 1080, vh = isV2 ? 960 : 1920;
+  console.log(`Mode: ${isV2 ? 'TURBO V2' : 'V1'} | ${vw}x${vh}`);
 
   const { server, port } = await startServer(__dirname);
   const browser = await chromium.launch();
-  const page = await browser.newPage({ viewport: { width: WIDTH, height: HEIGHT }, deviceScaleFactor: 1 });
+  const page = await browser.newPage({ viewport: { width: vw, height: vh }, deviceScaleFactor: 1 });
 
-  await page.goto(`http://127.0.0.1:${port}/${target}`, { waitUntil: 'networkidle' });
+  await page.goto(`http://127.0.0.1:${port}/${target}`, { waitUntil: 'load', timeout: 60000 });
+  if (isV2) {
+    await page.addStyleTag({
+      content: 'html,body{width:540px!important;height:960px!important;}#stage{transform:scale(0.5);transform-origin:top left;}.reveal-box{box-shadow:0 12px 28px rgba(0,0,0,0.75)!important;}'
+    });
+  }
   await page.evaluate(async () => {
     if (window.READY_PROMISE) await window.READY_PROMISE;
     await document.fonts.ready;
@@ -46,41 +51,53 @@ function startServer(rootDir) {
     return { duration: window.tl.duration(), fps: window.VIDEO_FPS || 30 };
   });
 
-  const totalFrames = Math.ceil(duration * fps);
-  console.log(`Rendering ${duration.toFixed(2)}s at ${fps}fps (${totalFrames} frames)...`);
+  const ovFps = isV2 ? 20 : fps;
+  const totalFrames = Math.ceil(duration * ovFps);
+  console.log(`Rendering ${duration.toFixed(2)}s @ ${ovFps}fps (${totalFrames} frames)...`);
 
   let args;
   if (isV2) {
     args = [
       '-y', '-i', path.join(__dirname, 'bg_video.mp4'),
-      '-f', 'image2pipe', '-vcodec', 'png', '-r', String(fps), '-i', '-',
+      '-f', 'image2pipe', '-vcodec', 'png', '-r', String(ovFps), '-i', '-',
       '-i', path.join(__dirname, 'audio_master.m4a'),
-      '-filter_complex', '[0:v][1:v]overlay=0:0:eof_action=pass,format=yuv420p[v]',
+      '-filter_complex', '[1:v]scale=1080:1920:flags=lanczos[ov];[0:v][ov]overlay=0:0:shortest=1,format=yuv420p[v]',
       '-map', '[v]', '-map', '2:a', '-t', duration.toFixed(3),
-      '-c:v', 'libx264', '-crf', '18', '-preset', 'fast', '-c:a', 'copy',
+      '-c:v', 'libx264', '-crf', '20', '-preset', 'veryfast', '-c:a', 'copy',
       '-movflags', '+faststart', 'output.mp4'
     ];
   } else {
     const hasAudio = fs.existsSync(path.join(__dirname, 'audio.mp3'));
     args = ['-y', '-f', 'image2pipe', '-vcodec', 'png', '-r', String(fps), '-i', '-'];
     if (hasAudio) args.push('-i', path.join(__dirname, 'audio.mp3'));
-    args.push('-t', duration.toFixed(3), '-c:v', 'libx264', '-pix_fmt', 'yuv420p', '-crf', '18', '-preset', 'fast', '-movflags', '+faststart');
+    args.push('-t', duration.toFixed(3), '-c:v', 'libx264', '-pix_fmt', 'yuv420p', '-crf', '18', '-preset', 'veryfast', '-movflags', '+faststart');
     if (hasAudio) args.push('-c:a', 'aac', '-b:a', '192k');
     args.push('output.mp4');
   }
 
   const ff = spawn('ffmpeg', args, { stdio: ['pipe', 'inherit', 'inherit'] });
-  for (let i = 0; i <= totalFrames; i++) {
-    const t = Math.min(i / fps, duration);
-    await page.evaluate((time) => window.tl.time(time, false), t);
-    await page.evaluate(() => new Promise((r) => requestAnimationFrame(r)));
-    const buf = await page.screenshot({ type: 'png', omitBackground: isV2 });
-    if (!ff.stdin.write(buf)) await new Promise((r) => ff.stdin.once('drain', r));
-    if (i % (fps * 2) === 0) console.log(`Progress: ${Math.round((i / totalFrames) * 100)}%`);
-  }
-  ff.stdin.end();
+  let ffClosed = false;
+  ff.stdin.on('error', () => { ffClosed = true; });
+  const ffDone = new Promise((res, rej) => {
+    ff.on('close', (c) => { ffClosed = true; c === 0 ? res() : rej(new Error(`FFmpeg code ${c}`)); });
+  });
 
-  await new Promise((res, rej) => ff.on('close', (c) => c === 0 ? res() : rej(new Error(`FFmpeg code ${c}`))));
+  for (let i = 0; i < totalFrames && !ffClosed; i++) {
+    const t = Math.min(i / ovFps, duration);
+    await page.evaluate((time) => { window.tl.time(time, false); document.body.offsetHeight; }, t);
+    const buf = await page.screenshot({ type: 'png', omitBackground: isV2 });
+    if (ffClosed) break;
+    if (!ff.stdin.write(buf)) {
+      await new Promise((r) => {
+        const done = () => { ff.stdin.off('drain', done); ff.off('close', done); r(); };
+        ff.stdin.once('drain', done);
+        ff.once('close', done);
+      });
+    }
+    if (i % (ovFps * 2) === 0) console.log(`Progress: ${Math.round((i / totalFrames) * 100)}%`);
+  }
+  if (!ffClosed) ff.stdin.end();
+  await ffDone;
   await browser.close();
   server.close();
   console.log('Done! Saved output.mp4');
