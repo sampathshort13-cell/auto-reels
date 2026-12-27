@@ -1,40 +1,60 @@
-name: Render Reel Video
+name: Auto Reel Factory
 
 on:
-  push:
-    paths:
-      - 'video.html'
-      - 'audio.mp3'
-      - 'render.js'
   workflow_dispatch:
+    inputs:
+      topic:
+        description: 'Topic or Script (English or Sinhala)'
+        required: true
+        default: 'Alone with myself'
+        type: string
+      voice:
+        description: 'Narrator Voice'
+        required: true
+        default: 'male'
+        type: choice
+        options: [male, female]
+      mood:
+        description: 'Music & Color Mood'
+        required: true
+        default: 'auto'
+        type: choice
+        options: [auto, dark, emotional, motivational]
+  push:
+    paths: ['video.html', 'audio.mp3']
 
 jobs:
-  render:
+  build-reel:
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout Repo
-        uses: actions/checkout@v4
-
-      - name: Setup Node.js
-        uses: actions/setup-node@v4
-        with:
-          node-version: 20
-
-      - name: Install FFmpeg & Sinhala Fonts
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y ffmpeg fonts-noto-core fonts-noto-color-emoji
-
-      - name: Install Dependencies & Chromium
-        run: |
-          npm install
-          npx playwright install chromium
-
-      - name: Render MP4 Video
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.11' }
+      - uses: actions/setup-node@v4
+        with: { node-version: 20 }
+      - name: Install FFmpeg & Fonts
+        run: sudo apt-get update && sudo apt-get install -y ffmpeg fonts-noto-core fonts-noto-color-emoji
+      - name: Install Python Packages
+        if: github.event_name == 'workflow_dispatch'
+        run: pip install -U google-genai edge-tts requests
+      - name: Install Playwright
+        run: npm install && npx playwright install chromium
+      - name: Run AI Director
+        if: github.event_name == 'workflow_dispatch'
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          PIXABAY_API_KEY: ${{ secrets.PIXABAY_API_KEY }}
+          REEL_TOPIC: ${{ inputs.topic }}
+          REEL_VOICE: ${{ inputs.voice }}
+          REEL_MOOD: ${{ inputs.mood }}
+        run: python3 director.py
+      - name: Render HD MP4
         run: node render.js
-
-      - name: Upload Rendered Video
+      - name: Upload Artifact
         uses: actions/upload-artifact@v4
         with:
-          name: rendered-reel-mp4
-          path: output.mp4
+          name: auto-reel-pack
+          path: |
+            output.mp4
+            script_preview.txt
+          if-no-files-found: ignore
