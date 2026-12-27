@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="si">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Auto Reel Demo</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@700;900&family=Noto+Sans+Sinhala:wght@600;800&display=swap" rel="stylesheet">
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      background: #000;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      height: 100vh;
+      overflow: hidden;
+      font-family: 'Noto Sans Sinhala', 'Inter', sans-serif;
+    }
+    #stage {
+      width: 1080px;
+      height: 1920px;
+      background: #090D16;
+      position: relative;
+      overflow: hidden;
+      color: #F8FAFC;
+      transform-origin: center center;
+    }
+    .grid-bg {
+      position: absolute;
+      inset: 0;
+      background-image:
+        linear-gradient(rgba(255,255,255,0.04) 2px, transparent 2px),
+        linear-gradient(90deg, rgba(255,255,255,0.04) 2px, transparent 2px);
+      background-size: 72px 72px;
+    }
+    .glow {
+      position: absolute;
+      width: 750px;
+      height: 750px;
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(250,204,21,0.22) 0%, transparent 70%);
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+    }
+    .scene {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      padding: 90px;
+      text-align: center;
+      opacity: 0;
+    }
+    .badge {
+      background: rgba(250,204,21,0.14);
+      border: 2px solid #FACC15;
+      color: #FACC15;
+      padding: 16px 38px;
+      border-radius: 999px;
+      font-size: 36px;
+      font-weight: 800;
+      margin-bottom: 48px;
+      letter-spacing: 1px;
+    }
+    h1 {
+      font-size: 92px;
+      line-height: 1.28;
+      font-weight: 800;
+    }
+    .hl { color: #FACC15; }
+    .chart-box {
+      width: 100%;
+      background: rgba(255,255,255,0.04);
+      border: 2px solid rgba(255,255,255,0.1);
+      border-radius: 40px;
+      padding: 64px;
+      margin-top: 40px;
+    }
+    .bar-row { margin-bottom: 44px; text-align: left; }
+    .bar-row:last-child { margin-bottom: 0; }
+    .bar-label {
+      display: flex;
+      justify-content: space-between;
+      font-size: 38px;
+      font-weight: 700;
+      margin-bottom: 18px;
+    }
+    .bar-track {
+      width: 100%;
+      height: 44px;
+      background: rgba(255,255,255,0.08);
+      border-radius: 999px;
+      overflow: hidden;
+    }
+    .bar-fill {
+      height: 100%;
+      width: 0%;
+      border-radius: 999px;
+    }
+    .cta-btn {
+      margin-top: 60px;
+      background: #FACC15;
+      color: #090D16;
+      padding: 32px 72px;
+      border-radius: 999px;
+      font-size: 48px;
+      font-weight: 800;
+      box-shadow: 0 20px 60px rgba(250,204,21,0.35);
+    }
+  </style>
+</head>
+<body>
+  <div id="stage">
+    <div class="grid-bg"></div>
+    <div class="glow"></div>
+
+    <!-- Scene 1: 2s Hook -->
+    <div class="scene" id="scene1">
+      <div class="badge" id="s1-badge">100% FREE WORKFLOW</div>
+      <h1 id="s1-title">Claude නැතුව<br><span class="hl">Pro Reels</span> හදමුද?</h1>
+    </div>
+
+    <!-- Scene 2: Animated Chart -->
+    <div class="scene" id="scene2">
+      <h1 style="font-size: 72px;">වැඩේ කොච්චර <span class="hl">Fast</span> ද?</h1>
+      <div class="chart-box">
+        <div class="bar-row">
+          <div class="bar-label"><span>Manual Editing</span><span>25%</span></div>
+          <div class="bar-track"><div class="bar-fill" id="bar1" style="background:#64748B;"></div></div>
+        </div>
+        <div class="bar-row">
+          <div class="bar-label"><span>Auto GSAP Engine</span><span class="hl">95%</span></div>
+          <div class="bar-track"><div class="bar-fill" id="bar2" style="background:#FACC15;"></div></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Scene 3: CTA -->
+    <div class="scene" id="scene3">
+      <h1 style="font-size: 78px;">ඔයාගේ පළවෙනි<br><span class="hl">Auto-Render</span> එක හරි!</h1>
+      <div class="cta-btn" id="cta">FOLLOW FOR MORE 🚀</div>
+    </div>
+  </div>
+
+  <script>
+    // Preview scale helper (does not affect 1080x1920 render)
+    function fitStage() {
+      const s = Math.min(window.innerWidth / 1080, window.innerHeight / 1920);
+      document.getElementById('stage').style.transform = `scale(${s})`;
+    }
+    window.addEventListener('resize', fitStage);
+    fitStage();
+
+    window.VIDEO_FPS = 30;
+    window.tl = gsap.timeline();
+
+    // Scene 1 (0s - 2.2s)
+    tl.set('#scene1', { opacity: 1 })
+      .from('#s1-badge', { y: -40, opacity: 0, duration: 0.45, ease: 'back.out(1.7)' })
+      .from('#s1-title', { y: 60, opacity: 0, scale: 0.92, duration: 0.6, ease: 'power3.out' }, '-=0.2')
+      .to('#scene1', { opacity: 0, y: -50, duration: 0.35, ease: 'power2.in' }, '+=1.0');
+
+    // Scene 2 (2.2s - 4.4s)
+    tl.to('#scene2', { opacity: 1, duration: 0.35, ease: 'power2.out' })
+      .to('#bar1', { width: '25%', duration: 0.7, ease: 'power3.out' }, '-=0.1')
+      .to('#bar2', { width: '95%', duration: 0.9, ease: 'power3.out' }, '-=0.5')
+      .to('#scene2', { opacity: 0, scale: 0.94, duration: 0.35, ease: 'power2.in' }, '+=0.8');
+
+    // Scene 3 (4.4s - 6.2s)
+    tl.to('#scene3', { opacity: 1, duration: 0.35, ease: 'power2.out' })
+      .from('#cta', { scale: 0.6, opacity: 0, duration: 0.55, ease: 'back.out(1.7)' }, '-=0.1')
+      .to({}, { duration: 1.0 });
+  </script>
+</body>
+</html>
