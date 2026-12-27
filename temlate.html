@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="si">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Auto Reel Factory V2</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@800;900&family=Noto+Sans+Sinhala:wght@700;800;900&display=swap" rel="stylesheet">
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body { width: 1080px; height: 1920px; background: transparent; overflow: hidden; font-family: 'Noto Sans Sinhala', 'Montserrat', sans-serif; }
+    #stage { width: 1080px; height: 1920px; position: relative; overflow: hidden; background: transparent; }
+    .vignette { position: absolute; inset: 0; pointer-events: none; background: linear-gradient(180deg, rgba(5,8,16,0.72) 0%, rgba(5,8,16,0.18) 28%, rgba(5,8,16,0.22) 68%, rgba(5,8,16,0.85) 100%), radial-gradient(circle at center, transparent 42%, rgba(0,0,0,0.62) 100%); }
+    .flash-layer { position: absolute; inset: 0; background: #FFF; opacity: 0; pointer-events: none; z-index: 40; }
+    .progress-wrap { position: absolute; top: 56px; left: 72px; right: 72px; height: 8px; background: rgba(255,255,255,0.18); border-radius: 999px; overflow: hidden; z-index: 30; }
+    .progress-bar { width: 0%; height: 100%; background: var(--accent, #FACC15); box-shadow: 0 0 18px var(--accent, #FACC15); border-radius: 999px; }
+    .scene { position: absolute; inset: 0; display: flex; flex-direction: column; justify-content: center; align-items: center; padding: 120px 84px 190px 84px; text-align: center; opacity: 0; z-index: 20; }
+    .card { width: 100%; display: flex; flex-direction: column; align-items: center; will-change: transform, opacity; }
+    .caption { font-size: 86px; line-height: 1.32; font-weight: 900; color: #FFF; text-shadow: 0 8px 34px rgba(0,0,0,0.92), 0 3px 10px rgba(0,0,0,0.95); letter-spacing: -0.5px; }
+    .caption.si { font-size: 76px; line-height: 1.42; letter-spacing: 0; }
+    .hl { color: var(--accent, #FACC15); text-shadow: 0 0 36px var(--accent-glow, rgba(250,204,21,0.55)), 0 6px 24px rgba(0,0,0,0.95); }
+    .hook-tag { display: inline-block; padding: 14px 36px; border-radius: 999px; background: rgba(0,0,0,0.55); border: 2.5px solid var(--accent, #FACC15); color: var(--accent, #FACC15); font-size: 32px; font-weight: 800; letter-spacing: 3px; text-transform: uppercase; margin-bottom: 42px; box-shadow: 0 10px 30px rgba(0,0,0,0.5); }
+    .reveal-box { width: 100%; padding: 64px 56px; border-radius: 42px; background: rgba(9,13,24,0.78); border: 3px solid var(--accent, #FACC15); box-shadow: 0 24px 80px rgba(0,0,0,0.85), 0 0 70px var(--accent-glow, rgba(250,204,21,0.32)); }
+    .reveal-badge { display: inline-block; background: var(--accent, #FACC15); color: #090D16; padding: 14px 38px; border-radius: 999px; font-size: 34px; font-weight: 900; letter-spacing: 2px; margin-bottom: 36px; }
+    .cta-pill { margin-top: 48px; background: var(--accent, #FACC15); color: #090D16; padding: 28px 64px; border-radius: 999px; font-size: 42px; font-weight: 900; box-shadow: 0 16px 50px var(--accent-glow, rgba(250,204,21,0.45)); }
+    .accent-line { width: 140px; height: 8px; border-radius: 999px; background: var(--accent, #FACC15); margin-top: 38px; box-shadow: 0 0 24px var(--accent, #FACC15); }
+  </style>
+</head>
+<body>
+  <div id="stage">
+    <div class="vignette"></div>
+    <div class="progress-wrap"><div class="progress-bar" id="pbar"></div></div>
+    <div id="scenes-root"></div>
+    <div class="flash-layer" id="flash"></div>
+  </div>
+  <script>
+    const esc = (s) => (s || '').replace(/[&<>"']/g, (c) => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+    function fmt(cap, hl) {
+      const c = esc(cap), h = esc((hl || '').trim());
+      if (!h) return c;
+      const re = new RegExp(`(${h.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')})`, 'i');
+      return re.test(c) ? c.replace(re, '<span class="hl">$1</span>') : c;
+    }
+
+    window.READY_PROMISE = (async () => {
+      const data = await (await fetch('/storyboard.json')).json();
+      const pal = {
+        dark: { a: '#FACC15', g: 'rgba(250,204,21,0.50)' },
+        emotional: { a: '#38BDF8', g: 'rgba(56,189,248,0.50)' },
+        motivational: { a: '#FACC15', g: 'rgba(250,204,21,0.55)' }
+      }[data.mood] || { a: '#FACC15', g: 'rgba(250,204,21,0.50)' };
+      document.documentElement.style.setProperty('--accent', pal.a);
+      document.documentElement.style.setProperty('--accent-glow', pal.g);
+
+      const root = document.getElementById('scenes-root');
+      const isSi = data.language === 'si';
+      const cls = isSi ? 'caption si' : 'caption';
+
+      data.scenes.forEach((sc, i) => {
+        const div = document.createElement('div');
+        div.className = 'scene'; div.id = `scene-${i}`;
+        const txt = fmt(sc.caption, sc.highlight);
+        if (sc.type === 'hook') {
+          div.innerHTML = `<div class="card" id="card-${i}"><div class="hook-tag">${isSi ? 'මොහොතක් නවතින්න' : 'WAIT FOR IT'}</div><div class="${cls}">${txt}</div><div class="accent-line"></div></div>`;
+        } else if (sc.type === 'reveal') {
+          div.innerHTML = `<div class="card" id="card-${i}"><div class="reveal-box"><div class="reveal-badge">${esc(data.reveal_badge)}</div><div class="${cls}">${txt}</div></div></div>`;
+        } else if (sc.type === 'cta') {
+          div.innerHTML = `<div class="card" id="card-${i}"><div class="${cls}">${txt}</div><div class="cta-pill">${isSi ? 'SAVE & FOLLOW ✨' : 'SAVE THIS ✨'}</div></div>`;
+        } else {
+          div.innerHTML = `<div class="card" id="card-${i}"><div class="${cls}">${txt}</div><div class="accent-line"></div></div>`;
+        }
+        root.appendChild(div);
+      });
+
+      window.VIDEO_FPS = data.fps || 30;
+      const tl = gsap.timeline({ paused: true });
+      window.tl = tl;
+      tl.to('#pbar', { width: '100%', duration: data.total_duration, ease: 'none' }, 0);
+
+      data.scenes.forEach((sc, i) => {
+        const se = `#scene-${i}`, ce = `#card-${i}`, s = sc.start, d = sc.duration, e = sc.end;
+        tl.set(se, { opacity: 1 }, s);
+        if (sc.fx === 'shake' || sc.fx === 'impact') {
+          tl.fromTo('#flash', { opacity: sc.type === 'reveal' ? 0.65 : 0.35 }, { opacity: 0, duration: 0.32, ease: 'power2.out' }, s);
+          tl.fromTo(ce, { scale: 1.32, opacity: 0 }, { scale: 1.0, opacity: 1, duration: 0.24, ease: 'power4.out' }, s);
+          tl.to(ce, { keyframes: [{x:-18,y:10,duration:0.04},{x:18,y:-12,duration:0.04},{x:-14,y:-8,duration:0.04},{x:12,y:8,duration:0.04},{x:-6,y:4,duration:0.04},{x:0,y:0,duration:0.05}] }, s + 0.08);
+          tl.to(ce, { scale: 1.05, duration: Math.max(0.5, d - 0.35), ease: 'none' }, s + 0.32);
+        } else {
+          tl.fromTo(ce, { y: 80, scale: 0.88, opacity: 0 }, { y: 0, scale: 1.0, opacity: 1, duration: 0.38, ease: 'back.out(1.4)' }, s);
+          tl.to(ce, { scale: 1.06, duration: Math.max(0.5, d - 0.4), ease: 'none' }, s + 0.38);
+        }
+        if (i < data.scenes.length - 1) tl.to(se, { opacity: 0, scale: 0.94, duration: 0.16, ease: 'power2.in' }, Math.max(s + 0.2, e - 0.16));
+      });
+      tl.set('#stage', { opacity: 1 }, data.total_duration);
+    })();
+  </script>
+</body>
+</html>
