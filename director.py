@@ -227,7 +227,7 @@ def get_clip(query, out, used, idx):
                         if vu and vu not in used:
                             used.add(vu); open(out, "wb").write(urllib.request.urlopen(urllib.request.Request(vu, headers=h), timeout=40).read()); return
             except Exception: pass
-    run_cmd(["ffmpeg", "-y", "-f", "lavfi", "-i", f"color=c=0x0c0e16:s=1080x1920:r=30:d=7", "-c:v", "libx264", "-pix_fmt", "yuv420p", "-preset", "ultrafast", out])
+    run_cmd(["ffmpeg", "-y", "-f", "lavfi", "-i", f"color=c=0x0c0e16:s=1080x1920:r=24:d=7", "-c:v", "libx264", "-pix_fmt", "yuv420p", "-preset", "ultrafast", out])
 
 
 async def main():
@@ -299,7 +299,7 @@ async def main():
         raw, clp = f"work/r_{i:02d}.mp4", f"work/c_{i:02d}.mp4"
         get_clip(sc.get("video_query", FB_Q[i % len(FB_Q)]), raw, used, i)
         clen = sc["duration"] + (xfd if i < len(scenes) - 1 else 0.5)
-        run_cmd(["ffmpeg", "-y", "-stream_loop", "-1", "-i", raw, "-t", f"{clen:.3f}", "-an", "-vf", f"scale=1080:1920:force_original_aspect_ratio=increase,crop=1080:1920,setsar=1,fps=30,{sc['tint']},vignette=PI/3.2,format=yuv420p", "-c:v", "libx264", "-preset", "veryfast", "-crf", "21", clp])
+        run_cmd(["ffmpeg", "-y", "-stream_loop", "-1", "-i", raw, "-t", f"{clen:.3f}", "-an", "-vf", f"scale=1080:1920:force_original_aspect_ratio=increase,crop=1080:1920,setsar=1,fps=24,{sc['tint']},vignette=PI/3.2,format=yuv420p", "-c:v", "libx264", "-preset", "ultrafast", "-crf", "21", clp])
         clips.append(clp)
 
     bcmd, fc, prev_l, off = ["ffmpeg", "-y"], [], "[0:v]", 0.0
@@ -311,7 +311,7 @@ async def main():
         open("work/cat.txt", "w").write("\n".join(f"file '{os.path.abspath(c)}'" for c in clips))
         run_cmd(["ffmpeg", "-y", "-f", "concat", "-safe", "0", "-i", "work/cat.txt", "-t", f"{total:.3f}", "-c:v", "libx264", "-pix_fmt", "yuv420p", "-preset", "veryfast", "-crf", "20", "bg_video.mp4"])
 
-    sb = {"version": "dq-v4", "brand": "DAILY QUEST", "tagline": "Life Lessons... For a Better You...", "title": plan.get("title", topic), "lang": lang, "mood": mood, "duration": total, "fps": 30, "scenes": scenes}
+    sb = {"version": "dq-v4", "brand": "DAILY QUEST", "tagline": "Life Lessons... For a Better You...", "title": plan.get("title", topic), "lang": lang, "mood": mood, "duration": total, "fps": 24, "scenes": scenes}
     open("storyboard.json", "w", encoding="utf-8").write(json.dumps(sb, ensure_ascii=False, indent=2))
     out_t = [f"BRAND: DAILY QUEST | V4 | {total:.2f}s | {sb['title']}", ""]
     for sc in scenes: out_t += [f"[{sc['start']:.2f}-{sc['end']:.2f}s] {sc['role']} ({sc['sfx']} | {sc.get('video_query','')})", "Cap: " + " / ".join(sc["caption_parts"]), "VO: " + sc["voice"], ""]
