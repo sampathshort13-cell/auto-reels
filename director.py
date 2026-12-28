@@ -4,12 +4,12 @@ from google import genai
 
 SR = 44100
 COLORS = {
-    "gold": {"accent": "#F5B82E", "deep": "#9A6208", "glow": "rgba(245,184,46,0.45)", "tint": "eq=contrast=1.16:brightness=-0.20:saturation=0.72"},
-    "coral": {"accent": "#FF5470", "deep": "#8F142B", "glow": "rgba(255,84,112,0.42)", "tint": "eq=contrast=1.18:brightness=-0.22:saturation=0.68"},
-    "cyan": {"accent": "#38BDF8", "deep": "#0C5A82", "glow": "rgba(56,189,248,0.44)", "tint": "eq=contrast=1.15:brightness=-0.21:saturation=0.70"},
-    "mint": {"accent": "#34D399", "deep": "#0D6E4E", "glow": "rgba(52,211,153,0.42)", "tint": "eq=contrast=1.15:brightness=-0.20:saturation=0.74"},
+    "gold": {"accent": "#F5B82E", "deep": "#9A6208", "glow": "rgba(245,184,46,0.45)", "tint": "eq=contrast=1.16:brightness=-0.10:saturation=0.90"},
+    "coral": {"accent": "#FF5470", "deep": "#8F142B", "glow": "rgba(255,84,112,0.42)", "tint": "eq=contrast=1.18:brightness=-0.11:saturation=0.86"},
+    "cyan": {"accent": "#38BDF8", "deep": "#0C5A82", "glow": "rgba(56,189,248,0.44)", "tint": "eq=contrast=1.15:brightness=-0.10:saturation=0.88"},
+    "mint": {"accent": "#34D399", "deep": "#0D6E4E", "glow": "rgba(52,211,153,0.42)", "tint": "eq=contrast=1.15:brightness=-0.09:saturation=0.92"},
 }
-GAINS = {"sub_thump": 0.23, "bubble_pop": 0.20, "double_pop": 0.19, "marimba_pluck": 0.19, "glass_chime": 0.16, "ui_snap": 0.16, "soft_air": 0.11, "riser_glow": 0.14, "golden_impact": 0.25}
+GAINS = {"sub_thump": 0.44, "bubble_pop": 0.64, "double_pop": 0.60, "marimba_pluck": 0.52, "glass_chime": 0.46, "ui_snap": 0.52, "riser_glow": 0.34, "golden_impact": 0.54}
 FB_Q = ["mountain sunrise clouds", "dark sky timelapse", "hiker mountain peak", "night city lights", "misty forest morning", "ocean waves dark", "golden sunset horizon", "stars night sky"]
 
 
@@ -61,8 +61,8 @@ def build_sfx(d="sfx"):
                 s[idx] += (sin(ph) + 0.15 * sin(2 * ph)) * min(1.0, t / 0.004) * exp(-t * 35) * 0.82
         save_wav(f"{d}/_{out}.wav", s); fx(f"{d}/_{out}.wav", f"{d}/{out}.wav", af)
 
-    synth_pop([(0.0, 290, 3.4, 0.095)], 0.10, "bubble_pop", "highpass=f=200,lowpass=f=4500,aecho=0.8:0.86:16:0.15")
-    synth_pop([(0.0, 310, 2.65, 0.085), (0.082, 465, 2.65, 0.085)], 0.23, "double_pop", "highpass=f=210,lowpass=f=4600,aecho=0.8:0.86:20:0.16")
+    synth_pop([(0.0, 290, 3.4, 0.095)], 0.10, "bubble_pop", "highpass=f=200,lowpass=f=4500,aecho=0.8:0.86:16:0.15,volume=1.65")
+    synth_pop([(0.0, 310, 2.65, 0.085), (0.082, 465, 2.65, 0.085)], 0.23, "double_pop", "highpass=f=210,lowpass=f=4600,aecho=0.8:0.86:20:0.16,volume=1.60")
 
     # marimba_pluck
     s = [(0.68 * sin(p2 * 523.25 * (i/SR)) * min(1, (i/SR)/0.003) * exp(-(i/SR)*14) + 0.24 * sin(p2 * 1046.5 * (i/SR)) * exp(-(i/SR)*40)) * 0.85 for i in range(int(SR * 0.36))]
@@ -77,7 +77,7 @@ def build_sfx(d="sfx"):
     for i in range(int(SR * 0.042)):
         t = i / SR; ph += p2 * (460 + 1050 * exp(-t * 95)) / SR
         s.append(sin(ph) * min(1, t / 0.002) * exp(-t * 88) * 0.84)
-    save_wav(f"{d}/_ui.wav", s); fx(f"{d}/_ui.wav", f"{d}/ui_snap.wav", "highpass=f=280,lowpass=f=3400")
+    save_wav(f"{d}/_ui.wav", s); fx(f"{d}/_ui.wav", f"{d}/ui_snap.wav", "highpass=f=260,lowpass=f=4200,volume=1.55")
 
     # soft_air
     l1 = l2 = 0.0; s = []
@@ -99,7 +99,7 @@ def build_sfx(d="sfx"):
         p = i / (SR * 1.15); lp = 0.91 * lp + 0.09 * rng.uniform(-1, 1)
         f1 = 220 * (2 ** (p * 0.9)); p1 += p2 * f1 / SR; ph2 += p2 * f1 * 1.5 / SR
         env = (p ** 2.2) * (1 if p < 0.96 else (1 - p) / 0.04)
-        s.append((lp * 1.2 + 0.28 * sin(p1) + 0.18 * sin(ph2)) * env * 0.72)
+        s.append((0.52 * sin(p1) + 0.34 * sin(ph2)) * env * 0.72)
     save_wav(f"{d}/_ris.wav", s); fx(f"{d}/_ris.wav", f"{d}/riser_glow.wav", "highpass=f=160,lowpass=f=1600")
 
     # golden_impact
@@ -163,7 +163,7 @@ RULES:
 2. Each "voice": 11 to 16 natural spoken words (so total ~40-45s).
 3. "caption_parts": EXACTLY 2 short punchy phrases (3-5 words each). "big_words": 1-2 power words from caption_parts.
 4. "video_query": 2-3 simple English words per scene for changing cohesive cinematic B-roll (shadow/struggle -> clarity -> mountain sunrise/gold sky). NO random food/coffee.
-5. "sfx": choose from ["sub_thump","bubble_pop","double_pop","marimba_pluck","glass_chime","ui_snap","soft_air","golden_impact"], never repeat back-to-back.
+5. "sfx": choose from ["sub_thump","bubble_pop","double_pop","marimba_pluck","glass_chime","ui_snap","golden_impact"], never repeat back-to-back.
 Return ONLY JSON: {{"title":"...","lang":"{lang}","mood":"emotional","scenes":[{{"role":"HOOK","color":"coral","visual":"none","badge":"...","cta_text":"","step_items":[],"voice":"...","caption_parts":["...","..."],"big_words":["..."],"sfx":"sub_thump","video_query":"dark storm clouds"}}]}}"""
 
     dev = genai.Client(api_key=key)
@@ -238,7 +238,7 @@ async def main():
 
     plan = call_gemini(topic, mood_p)
     scenes, mood, lang = plan["scenes"], plan["mood"], plan["lang"]
-    mid_sfx, def_col, air_n, prev = ["bubble_pop", "marimba_pluck", "glass_chime", "ui_snap", "soft_air"], ["coral", "cyan", "coral", "gold", "cyan", "mint", "gold", "gold"], 0, None
+    mid_sfx, def_col, air_n, prev = ["bubble_pop", "marimba_pluck", "glass_chime", "ui_snap", "double_pop"], ["coral", "cyan", "coral", "gold", "cyan", "mint", "gold", "gold"], 0, None
     for i, sc in enumerate(scenes):
         sc["role"] = (sc.get("role") or "BODY").upper()
         if sc.get("color") not in COLORS: sc["color"] = def_col[i % 8]
@@ -248,7 +248,7 @@ async def main():
         elif sc["role"] == "CTA" or i == len(scenes) - 1: s = "double_pop"
         else:
             if s not in GAINS or s in ("sub_thump", "riser_glow", "golden_impact"): s = mid_sfx[i % 5]
-            if s == "soft_air" and air_n >= 1: s = "marimba_pluck" if prev != "marimba_pluck" else "bubble_pop"
+            if s == "soft_air": s = "marimba_pluck" if prev != "marimba_pluck" else "bubble_pop"
             if s == prev: s = [x for x in mid_sfx if x != prev and not (x == "soft_air" and air_n >= 1)][i % 3]
         if s == "soft_air": air_n += 1
         sc["sfx"], prev = s, s
@@ -268,9 +268,21 @@ async def main():
         sc["caption_parts"] = parts[:2]
         sc["mid_offset"] = round(max(0.9, min(vd - 0.8, wbs[len(wbs)//2]["t"])), 3) if len(wbs) >= 4 else round(vd * 0.49, 3)
         vo_ev.append((wav, int(st * 1000)))
-        if sc["role"] == "REVEAL" and st > 1.2: sfx_ev.append(("riser_glow", int((st - 1.12) * 1000), GAINS["riser_glow"]))
-        sfx_ev.append((sc["sfx"], int(max(0, st - 0.03) * 1000), GAINS[sc["sfx"]]))
-        if sc["role"] in ("SHIFT", "ELEVATE", "CTA"): sfx_ev.append(("bubble_pop" if sc["role"] != "SHIFT" else "ui_snap", int((st + sc["mid_offset"]) * 1000), 0.13))
+        if sc["role"] == "REVEAL" and st > 1.2: sfx_ev.append(("riser_glow", int((st - 1.05) * 1000), GAINS["riser_glow"]))
+        sfx_ev.append((sc["sfx"], int(max(0, st - 0.02) * 1000), GAINS.get(sc["sfx"], 0.52)))
+        if sc.get("visual") == "steps":
+            for si, sn in enumerate(("bubble_pop", "ui_snap", "double_pop")):
+                sfx_ev.append((sn, int((st + 0.60 + si * 0.70) * 1000), 0.56))
+        elif sc["role"] == "CTA":
+            sfx_ev.append(("bubble_pop", int((st + sc["mid_offset"] * 0.65) * 1000), 0.52))
+            sfx_ev.append(("double_pop", int((st + sc["mid_offset"] * 0.95) * 1000), 0.64))
+        elif sc["role"] == "REVEAL":
+            sfx_ev.append(("glass_chime", int((st + sc["mid_offset"] * 0.75) * 1000), 0.44))
+        else:
+            msfx = "double_pop" if sc["role"] == "SHIFT" else ("bubble_pop" if i % 2 == 0 else "ui_snap")
+            sfx_ev.append((msfx, int((st + sc["mid_offset"]) * 1000), 0.54))
+        if sc.get("visual") == "graph":
+            sfx_ev.append(("glass_chime", int((st + vd * 0.78) * 1000), 0.46))
         cur = en
 
     scenes[0]["start"], scenes[0]["duration"] = 0.0, round(scenes[0]["end"], 3)
@@ -285,11 +297,11 @@ async def main():
 
     scmd, sf, sl = ["ffmpeg", "-y", "-f", "lavfi", "-t", f"{total:.3f}", "-i", f"anullsrc=r={SR}:cl=stereo"], [], ["[0:a]"]
     for idx, (sn, ms, g) in enumerate(sfx_ev, 1): scmd += ["-i", f"sfx/{sn}.wav"]; sf.append(f"[{idx}:a]volume={g:.3f},adelay={ms}|{ms}[s{idx}]"); sl.append(f"[s{idx}]")
-    sf.append("".join(sl) + f"amix=inputs={len(sl)}:duration=first:normalize=0,alimiter=limit=0.76[so]")
+    sf.append("".join(sl) + f"amix=inputs={len(sl)}:duration=first:normalize=0,alimiter=limit=0.92[so]")
     run_cmd(scmd + ["-filter_complex", ";".join(sf), "-map", "[so]", "-ar", str(SR), "-ac", "2", "work/sfx.wav"])
 
     build_bgm("work/bgm.wav", total, mood)
-    mfc = f"[0:a]aformat=sample_fmts=fltp:sample_rates={SR}:channel_layouts=stereo,asplit=2[vm][vsc];[1:a]aformat=sample_fmts=fltp:sample_rates={SR}:channel_layouts=stereo,volume=0.26[bi];[bi][vsc]sidechaincompress=threshold=0.022:ratio=4.5:attack=25:release=300[bd];[2:a]aformat=sample_fmts=fltp:sample_rates={SR}:channel_layouts=stereo[sm];[vm][bd][sm]amix=inputs=3:duration=first:normalize=0,alimiter=limit=0.94[out]"
+    mfc = f"[0:a]aformat=sample_fmts=fltp:sample_rates={SR}:channel_layouts=stereo,asplit=2[vm][vsc];[1:a]aformat=sample_fmts=fltp:sample_rates={SR}:channel_layouts=stereo,volume=0.20[bi];[bi][vsc]sidechaincompress=threshold=0.022:ratio=4.5:attack=25:release=300[bd];[2:a]aformat=sample_fmts=fltp:sample_rates={SR}:channel_layouts=stereo[sm];[vm][bd][sm]amix=inputs=3:duration=first:normalize=0,alimiter=limit=0.94[out]"
     if run_cmd(["ffmpeg", "-y", "-i", "work/vo.wav", "-i", "work/bgm.wav", "-i", "work/sfx.wav", "-filter_complex", mfc, "-map", "[out]", "-t", f"{total:.3f}", "-c:a", "aac", "-b:a", "192k", "audio_master.m4a"], check=False).returncode != 0:
         run_cmd(["ffmpeg", "-y", "-i", "work/vo.wav", "-i", "work/bgm.wav", "-i", "work/sfx.wav", "-filter_complex", "[1:a]volume=0.16[b];[0:a][b][2:a]amix=inputs=3:duration=first:normalize=0,alimiter=limit=0.94[out]", "-map", "[out]", "-t", f"{total:.3f}", "-c:a", "aac", "-b:a", "192k", "audio_master.m4a"])
 
