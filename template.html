@@ -11,7 +11,7 @@
   * { box-sizing: border-box; margin: 0; padding: 0; }
   html, body { width: 1080px; height: 1920px; background: transparent !important; overflow: hidden; font-family: 'Montserrat', 'Noto Sans Sinhala', sans-serif; -webkit-font-smoothing: antialiased; }
   #stage { position: relative; width: 1080px; height: 1920px; overflow: hidden; background: transparent; perspective: 1150px; perspective-origin: 50% 48%; }
-  .vignette { position: absolute; inset: 0; z-index: 1; background: radial-gradient(circle at 50% 48%, rgba(5,8,16,0.16) 0%, rgba(5,8,16,0.58) 72%, rgba(2,4,10,0.84) 100%); }
+  .vignette { position: absolute; inset: 0; z-index: 1; background: radial-gradient(circle at 50% 48%, rgba(5,8,16,0.06) 0%, rgba(5,8,16,0.36) 72%, rgba(2,4,10,0.72) 100%); }
   #fxCanvas { position: absolute; inset: 0; width: 1080px; height: 1920px; z-index: 2; pointer-events: none; }
   .top-hud { position: absolute; top: 68px; left: 66px; right: 66px; z-index: 30; display: flex; flex-direction: column; gap: 18px; }
   .prog-track { width: 100%; height: 6px; border-radius: 99px; background: rgba(255,255,255,0.18); overflow: hidden; }
@@ -38,7 +38,7 @@
   .step-item { display: flex; align-items: center; gap: 20px; padding: 20px 28px; border-radius: 22px; background: rgba(8,14,24,0.82); border: 2px solid rgba(52,211,153,0.48); box-shadow: 0 12px 28px rgba(0,0,0,0.52); text-align: left; opacity: 0; }
   .step-num { width: 48px; height: 48px; border-radius: 14px; flex-shrink: 0; background: var(--sc-accent); color: #051018; font-size: 28px; font-weight: 900; display: flex; align-items: center; justify-content: center; }
   .step-txt { font-size: 36px; font-weight: 800; color: #fff; }
-  .summit-box { width: 100%; padding: 56px 48px; border-radius: 42px; border: 3px solid #F5B82E; background: linear-gradient(165deg, rgba(16,14,10,0.90) 0%, rgba(7,9,16,0.95) 100%); box-shadow: 0 12px 22px rgba(0,0,0,0.8), 0 0 16px rgba(245,184,46,0.35); display: flex; flex-direction: column; align-items: center; gap: 24px; }
+  .summit-box { width: 100%; padding: 44px 44px; border-radius: 42px; border: 3px solid #F5B82E; background: linear-gradient(165deg, rgba(16,14,10,0.90) 0%, rgba(7,9,16,0.95) 100%); box-shadow: 0 12px 22px rgba(0,0,0,0.8), 0 0 16px rgba(245,184,46,0.35); display: flex; flex-direction: column; align-items: center; gap: 24px; }
   .crest { filter: none; }
   .summit-sub { font-size: 44px; line-height: 1.3; font-weight: 800; color: rgba(255,255,255,0.92); }
   .lang-SI .summit-sub { font-size: 40px; line-height: 1.42; }
@@ -134,7 +134,7 @@ function drawFX(t) {
     const gx = 190, gy = 1560, gw = 700, gh = 220;
     ctx.save(); ctx.fillStyle = 'rgba(8,12,22,0.70)'; ctx.strokeStyle = 'rgba(255,255,255,0.16)'; ctx.lineWidth = 2;
     ctx.beginPath(); ctx.roundRect(gx-28, gy-gh-28, gw+56, gh+56, 24); ctx.fill(); ctx.stroke();
-    ctx.strokeStyle = col; ctx.lineWidth = 7; ctx.lineCap = 'round'; ctx.beginPath();
+    ctx.strokeStyle = 'rgba(255,255,255,0.08)'; ctx.lineWidth = 1.5; for (let r=1;r<=3;r++){ctx.beginPath();ctx.moveTo(gx,gy-gh*r/4);ctx.lineTo(gx+gw,gy-gh*r/4);ctx.stroke();} ctx.strokeStyle = col; ctx.lineWidth = 7; ctx.lineCap = 'round'; ctx.beginPath();
     let lx = gx, ly = gy;
     for (let i = 0; i <= Math.floor(40*p); i++) {
       const u = i/40, px = gx + u*gw, py = gy - (Math.pow(u, 1.55)*0.86 + Math.sin(u*Math.PI*2)*0.06)*gh;
@@ -145,12 +145,18 @@ function drawFX(t) {
 }
 
 function wordsHTML(txt, bigs) {
+  const ws = txt.split(/\s+/).filter(Boolean);
   const bs = new Set((bigs || []).map(w => String(w).toLowerCase().replace(/[^a-z0-9\u0D80-\u0DFF]/gi, '')));
-  return txt.split(/\s+/).filter(Boolean).map(w => {
+  const cls = ws.map(w => {
     const cl = w.toLowerCase().replace(/[^a-z0-9\u0D80-\u0DFF]/gi, '');
-    const c = (bs.has(cl) || [...bs].some(b => b.length > 2 && cl.includes(b))) ? 'kw big' : (SMALL.has(cl) ? 'kw small' : 'kw');
-    return `<span class="${c}">${w}</span>`;
-  }).join('');
+    return (bs.has(cl) || [...bs].some(b => b.length > 2 && cl.includes(b))) ? 'kw big' : (SMALL.has(cl) ? 'kw small' : 'kw');
+  });
+  if (ws.length && !cls.includes('kw big')) {
+    let bi = 0, bl = -1;
+    ws.forEach((w, i) => { const cl = w.replace(/[^a-z0-9\u0D80-\u0DFF]/gi, ''); if (!SMALL.has(cl.toLowerCase()) && cl.length >= bl) { bl = cl.length; bi = i; } });
+    cls[bi] = 'kw big';
+  }
+  return ws.map((w, i) => `<span class="${cls[i]}">${w}</span>`).join('');
 }
 
 async function init() {
@@ -179,7 +185,7 @@ async function init() {
       const sh = sc.step_items.slice(0,3).map((s,i) => `<div class="step-item"><div class="step-num">${i+1}</div><div class="step-txt">${s}</div></div>`).join('');
       el.innerHTML = `<div class="k-stage" style="min-height:220px;"><div class="phrase p1">${p1H}</div>${p2H ? `<div class="phrase p2">${p2H}</div>` : ''}</div><div class="steps-box">${sh}</div>`;
     } else if (sc.role === 'CTA') {
-      el.innerHTML = `${CREST(124)}<div class="k-stage" style="min-height:250px;margin-top:16px;"><div class="phrase p1">${p1H}</div>${p2H ? `<div class="phrase p2">${p2H}</div>` : ''}</div><div class="cta-tag">${SB.tagline || 'Life Lessons... For a Better You...'}</div><div class="cta-pill">${sc.cta_text || 'SAVE THIS QUEST ✨'}</div>`;
+      el.innerHTML = `${CREST(124)}<div class="k-stage" style="min-height:250px;margin-top:16px;"><div class="phrase p1">${p1H}</div>${p2H ? `<div class="phrase p2">${p2H}</div>` : ''}</div><div class="cta-tag">${SB.tagline || 'Life Lessons... For a Better You...'}</div><div class="cta-pill">${(sc.cta_text || 'SAVE THIS QUEST').replace(/✨/g, '✦')}</div>`;
     } else {
       el.innerHTML = `${bdg}<div class="k-stage"><div class="phrase p1">${p1H}</div>${p2H ? `<div class="phrase p2">${p2H}</div>` : ''}</div>`;
     }
@@ -213,7 +219,7 @@ async function init() {
         tl.fromTo(w2, {opacity: 0, y: 65, z: -120, scale: 0.68, rotateX: -24}, {opacity: 1, y: 0, z: 0, scale: 1, rotateX: 0, duration: 0.34, stagger: s2, ease: 'back.out(1.8)'}, mt);
       }
       const stps = el.querySelectorAll('.step-item');
-      if (stps.length) tl.fromTo(stps, {opacity: 0, x: -50, scale: 0.92}, {opacity: 1, x: 0, scale: 1, duration: 0.36, stagger: 0.35, ease: 'back.out(1.5)'}, st + 0.55);
+      if (stps.length) tl.fromTo(stps, {opacity: 0, x: -50, scale: 0.92}, {opacity: 1, x: 0, scale: 1, duration: 0.36, stagger: 0.70, ease: 'back.out(1.6)'}, st + 0.60);
       const tg = el.querySelector('.cta-tag'), pl = el.querySelector('.cta-pill');
       if (tg) tl.fromTo(tg, {opacity: 0, y: 18}, {opacity: 1, y: 0, duration: 0.42}, st + mid*0.65);
       if (pl) tl.fromTo(pl, {opacity: 0, y: 34, scale: 0.72}, {opacity: 1, y: 0, scale: 1, duration: 0.48, ease: 'back.out(1.9)'}, st + mid*0.95);
