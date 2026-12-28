@@ -34,7 +34,7 @@
   .lang-SI .kw.big { font-size: 82px; line-height: 1.24; }
   .q-card { width: 100%; padding: 44px 46px; border-radius: 30px; border: 2px solid rgba(255,255,255,0.16); border-left: 12px solid var(--sc-accent); background: rgba(8,12,22,0.80); box-shadow: 0 10px 18px rgba(0,0,0,0.65); }
   .q-card .k-stage { min-height: 280px; }
-  .steps-box { margin-top: 26px; width: 100%; display: flex; flex-direction: column; gap: 18px; }
+  .steps-box { margin-top: 34px; width: 100%; display: flex; flex-direction: column; gap: 18px; }
   .step-item { display: flex; align-items: center; gap: 20px; padding: 20px 28px; border-radius: 22px; background: rgba(8,14,24,0.82); border: 2px solid rgba(52,211,153,0.48); box-shadow: 0 12px 28px rgba(0,0,0,0.52); text-align: left; opacity: 0; }
   .step-num { width: 48px; height: 48px; border-radius: 14px; flex-shrink: 0; background: var(--sc-accent); color: #051018; font-size: 28px; font-weight: 900; display: flex; align-items: center; justify-content: center; }
   .step-txt { font-size: 36px; font-weight: 800; color: #fff; }
@@ -45,6 +45,11 @@
   .cta-tag { margin-top: 20px; font-size: 32px; font-weight: 700; font-style: italic; color: rgba(255,255,255,0.86); text-shadow: 0 4px 16px rgba(0,0,0,0.8); opacity: 0; }
   .cta-pill { margin-top: 34px; padding: 26px 56px; border-radius: 999px; background: linear-gradient(90deg, #F5B82E 0%, #FFD56B 100%); color: #090c14; font-size: 38px; font-weight: 900; letter-spacing: 2px; box-shadow: 0 8px 16px rgba(245,184,46,0.45); opacity: 0; }
   .bottom-tag { position: absolute; bottom: 72px; left: 0; right: 0; z-index: 25; text-align: center; font-size: 24px; font-weight: 700; letter-spacing: 4px; color: rgba(255,255,255,0.48); text-transform: uppercase; }
+  .steps-stage .kw { font-size: 56px; line-height: 1.18; }
+  .steps-stage .kw.small { font-size: 44px; }
+  .steps-stage .kw.big { font-size: 74px; line-height: 1.10; }
+  .lang-SI .steps-stage .kw { font-size: 50px; }
+  .lang-SI .steps-stage .kw.big { font-size: 64px; }
 </style>
 </head>
 <body>
@@ -183,7 +188,7 @@ async function init() {
       el.innerHTML = `${bdg}<div class="q-card"><div class="k-stage"><div class="phrase p1">${p1H}</div>${p2H ? `<div class="phrase p2">${p2H}</div>` : ''}</div></div>`;
     } else if (sc.visual === 'steps' && (sc.step_items || []).length) {
       const sh = sc.step_items.slice(0,3).map((s,i) => `<div class="step-item"><div class="step-num">${i+1}</div><div class="step-txt">${s}</div></div>`).join('');
-      el.innerHTML = `<div class="k-stage" style="min-height:220px;"><div class="phrase p1">${p1H}</div>${p2H ? `<div class="phrase p2">${p2H}</div>` : ''}</div><div class="steps-box">${sh}</div>`;
+      el.innerHTML = `<div class="k-stage steps-stage" style="min-height:250px;margin-bottom:28px;"><div class="phrase p1">${p1H}</div>${p2H ? `<div class="phrase p2">${p2H}</div>` : ''}</div><div class="steps-box">${sh}</div>`;
     } else if (sc.role === 'CTA') {
       el.innerHTML = `${CREST(124)}<div class="k-stage" style="min-height:250px;margin-top:16px;"><div class="phrase p1">${p1H}</div>${p2H ? `<div class="phrase p2">${p2H}</div>` : ''}</div><div class="cta-tag">${SB.tagline || 'Life Lessons... For a Better You...'}</div><div class="cta-pill">${(sc.cta_text || 'SAVE THIS QUEST').replace(/✨/g, '✦')}</div>`;
     } else {
